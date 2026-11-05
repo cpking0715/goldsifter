@@ -17,6 +17,19 @@ AIAnalyzer = Callable[[dict, list[str], str], Awaitable[Optional[dict]]]
 Notifier = Callable[[dict, str], Awaitable[None]]
 Saver = Callable[[dict, str], Awaitable[bool]]
 
+# 单次 AI 请求允许携带的最大图片数。智谱 glm-4v 系列对输入图片数量有硬限制
+# （超限返回 400 code 1210），闲鱼商品动辄 10+ 张图，必须截断。
+DEFAULT_MAX_IMAGES_PER_REQUEST = 4
+
+
+def _max_images_per_request() -> int:
+    raw = os.getenv("AI_MAX_IMAGES_PER_REQUEST", "").strip()
+    try:
+        value = int(raw)
+    except ValueError:
+        return DEFAULT_MAX_IMAGES_PER_REQUEST
+    return value if value > 0 else DEFAULT_MAX_IMAGES_PER_REQUEST
+
 
 @dataclass(frozen=True)
 class ItemAnalysisJob:
@@ -150,9 +163,11 @@ class ItemAnalysisDispatcher:
         image_urls = item_data.get("商品图片列表", [])
         if not image_urls:
             return []
+        # 供应商对单请求图片数有上限（如智谱 1210），只取前 N 张下载
+        capped_urls = list(image_urls)[: _max_images_per_request()]
         return await self._image_downloader(
             item_data["商品ID"],
-            image_urls,
+            capped_urls,
             job.task_name,
         )
 

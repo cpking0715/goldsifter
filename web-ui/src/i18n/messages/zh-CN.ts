@@ -238,6 +238,7 @@ const zhCN = {
       strongRecommend: '强烈推荐',
       notRecommended: '不建议购买',
       pending: '待观察',
+      analysisFailed: '分析失败',
       analyzing: 'AI 正在分析该商品的潜在价值...',
       collapse: '收起详情',
       expand: '阅读完整理由',

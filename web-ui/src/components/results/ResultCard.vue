@@ -10,7 +10,7 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import Badge from '@/components/ui/badge/Badge.vue'
-import { ExternalLink, TrendingUp, TrendingDown, Info, User, Clock, CheckCircle2, XCircle, AlertCircle, EyeOff, Eye, Star } from 'lucide-vue-next'
+import { ExternalLink, TrendingUp, TrendingDown, Info, User, Clock, CheckCircle2, XCircle, AlertCircle, TriangleAlert, EyeOff, Eye, Star } from 'lucide-vue-next'
 import { formatDateTime } from '@/i18n'
 import { platformLabel } from '@/lib/platform'
 
@@ -33,8 +33,11 @@ const ai = props.item.ai_analysis
 const priceInsight = props.item.price_insight
 
 const isRecommended = ai?.is_recommended === true
+// 分析失败是独立终态：请求报错被兜底为 is_recommended=false，不能当成「不建议购买」
+const hasAnalysisError = computed(() => Boolean(ai?.error))
 const recommendationStatus = computed(() => {
   if (ai?.is_recommended === true) return { label: t('results.card.strongRecommend'), color: 'bg-emerald-500', icon: CheckCircle2, text: 'text-emerald-600', bg: 'bg-emerald-50' }
+  if (hasAnalysisError.value) return { label: t('results.card.analysisFailed'), color: 'bg-amber-500', icon: TriangleAlert, text: 'text-amber-600', bg: 'bg-amber-50' }
   if (ai?.is_recommended === false) return { label: t('results.card.notRecommended'), color: 'bg-rose-500', icon: XCircle, text: 'text-rose-600', bg: 'bg-rose-50' }
   return { label: t('results.card.pending'), color: 'bg-amber-500', icon: AlertCircle, text: 'text-amber-600', bg: 'bg-amber-50' }
 })
@@ -158,19 +161,20 @@ const productTags = computed(() =>
             <component :is="recommendationStatus.icon" class="w-4 h-4" :class="recommendationStatus.text" />
             <span class="text-sm font-bold" :class="recommendationStatus.text">{{ recommendationStatus.label }}</span>
           </div>
-          <div class="flex items-center gap-1">
+          <div v-if="!hasAnalysisError" class="flex items-center gap-1">
              <span class="text-[10px] font-medium uppercase tracking-wider text-slate-400">AI Match</span>
              <span class="text-sm font-black" :class="recommendationStatus.text">{{ matchScore }}%</span>
           </div>
         </div>
-        
-        <div class="w-full h-1.5 bg-white/50 rounded-full overflow-hidden mb-3">
-          <div 
-            class="h-full transition-all duration-1000 ease-out rounded-full" 
+
+        <div v-if="!hasAnalysisError" class="w-full h-1.5 bg-white/50 rounded-full overflow-hidden mb-3">
+          <div
+            class="h-full transition-all duration-1000 ease-out rounded-full"
             :class="recommendationStatus.color"
             :style="{ width: `${matchScore}%` }"
           ></div>
         </div>
+        <div v-else class="h-1.5 mb-3"></div>
 
         <p class="text-xs leading-relaxed text-slate-600" :class="{ 'line-clamp-2': !expanded }">
            {{ ai?.reason || t('results.card.analyzing') }}

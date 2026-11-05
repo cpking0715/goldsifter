@@ -238,6 +238,7 @@ const enUS = {
       strongRecommend: 'Strong Buy',
       notRecommended: 'Skip',
       pending: 'Watch',
+      analysisFailed: 'Analysis Failed',
       analyzing: 'AI is still analyzing the potential value of this item...',
       collapse: 'Hide details',
       expand: 'Read full reason',
